@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CallSphere VoIP | Enterprise Connect</title>
+    
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    
+    <!-- Libraries -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script> <!-- Premium Alerts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jssip/3.10.0/jssip.min.js"></script>
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <!-- BACKGROUND ANIMATION (Subtle Gradient Blob) -->
+    <div class="bg-glow"></div>
+
+    <!-- === VIEW: AUTHENTICATION === -->
+    <section id="view-auth" class="view-section active">
+        <div class="container h-100 d-flex align-items-center justify-content-center">
+            <div class="auth-card glass-panel fade-in-up">
+                <div class="text-center mb-5">
+                    <div class="brand-logo mb-2"><i class="bi bi-grid-3x3-gap-fill"></i></div>
+                    <h2 class="fw-bold text-white">CallSphere</h2>
+                    <p class="text-muted small">Enterprise VoIP Solution</p>
+                </div>
+
+                <!-- Login Form -->
+                <form id="form-login">
+                    <div class="form-floating mb-3">
+                        <input type="email" class="form-control" id="login-email" placeholder="name@example.com" required>
+                        <label for="login-email">Email Address</label>
+                    </div>
+                    <div class="form-floating mb-4">
+                        <input type="password" class="form-control" id="login-pass" placeholder="Password" required>
+                        <label for="login-pass">Password</label>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 btn-lg mb-3">Initialize Session</button>
+                    <div class="text-center">
+                        <a href="#" class="text-link small" id="btn-show-register">Request Access (Register)</a>
+                    </div>
+                </form>
+
+                <!-- Register Form (Hidden) -->
+                <form id="form-register" style="display: none;">
+                    <div class="form-floating mb-3">
+                        <input type="text" class="form-control" id="reg-name" placeholder="Full Name" required>
+                        <label for="reg-name">Full Name</label>
+                    </div>
+                    <div class="form-floating mb-3">
+                        <input type="email" class="form-control" id="reg-email" placeholder="Email" required>
+                        <label for="reg-email">Email Address</label>
+                    </div>
+                    <div class="form-floating mb-4">
+                        <input type="password" class="form-control" id="reg-pass" placeholder="Password" required>
+                        <label for="reg-pass">Create Password</label>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 btn-lg mb-3">Create Account</button>
+                    <div class="text-center">
+                        <a href="#" class="text-link small" id="btn-show-login">Back to Login</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- === VIEW: DASHBOARD === -->
+    <section id="view-dashboard" class="view-section">
+        <div class="dashboard-layout">
+            
+            <!-- Sidebar -->
+            <aside class="sidebar glass-panel">
+                <div class="p-4 border-bottom border-secondary border-opacity-25">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="avatar-circle" id="user-avatar">JD</div>
+                        <div class="user-info">
+                            <h6 class="mb-0 text-white" id="display-name">Loading...</h6>
+                            <small class="text-success" style="font-size:0.75rem">● Online</small>
+                            <div class="uid-badge mt-1" id="display-uid">UID: ----</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-3">
+                    <button class="btn btn-outline-light w-100 btn-sm mb-3" data-bs-toggle="modal" data-bs-target="#addFriendModal">
+                        <i class="bi bi-person-plus-fill me-2"></i> Add Contact
+                    </button>
+                    <div class="text-uppercase text-muted small fw-bold mb-3 ls-1">Contacts</div>
+                    <ul class="contact-list" id="contact-list-ul">
+                        <!-- Contacts injected via JS -->
+                    </ul>
+                </div>
+
+                <div class="mt-auto p-3 border-top border-secondary border-opacity-25">
+                    <button id="btn-logout" class="btn btn-danger w-100 btn-sm">
+                        <i class="bi bi-power me-2"></i> Terminate Session
+                    </button>
+                </div>
+            </aside>
+
+            <!-- Main Stage -->
+            <main class="main-stage">
+                <!-- Top Bar -->
+                <header class="stage-header glass-panel">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="m-0"><i class="bi bi-grid me-2 text-primary"></i> Workspace</h5>
+                        <div class="connection-status text-success small"><i class="bi bi-wifi"></i> Connected</div>
+                    </div>
+                </header>
+
+                <!-- Content Area -->
+                <div class="stage-content d-flex justify-content-center align-items-center">
+                    
+                    <!-- IDLE STATE -->
+                    <div id="state-idle" class="text-center fade-in-up">
+                        <div class="placeholder-icon mb-4"><i class="bi bi-telephone-outbound"></i></div>
+                        <h2 class="fw-light">Ready to Connect</h2>
+                        <p class="text-muted">Select a contact from the sidebar or use the manual dialer.</p>
+                        <button class="btn btn-primary mt-3" onclick="toggleDialer()">Open Manual Dialer</button>
+                    </div>
+
+                    <!-- MANUAL DIALER (Hidden by default) -->
+                    <div id="state-dialer" class="dialer-pad glass-panel" style="display:none;">
+                        <div class="dialer-screen mb-4">
+                            <input type="text" id="dial-input" placeholder="Enter UID..." readonly>
+                        </div>
+                        <div class="dialer-grid">
+                            <button class="d-btn" onclick="dialKey('1')">1</button>
+                            <button class="d-btn" onclick="dialKey('2')">2</button>
+                            <button class="d-btn" onclick="dialKey('3')">3</button>
+                            <button class="d-btn" onclick="dialKey('4')">4</button>
+                            <button class="d-btn" onclick="dialKey('5')">5</button>
+                            <button class="d-btn" onclick="dialKey('6')">6</button>
+                            <button class="d-btn" onclick="dialKey('7')">7</button>
+                            <button class="d-btn" onclick="dialKey('8')">8</button>
+                            <button class="d-btn" onclick="dialKey('9')">9</button>
+                            <button class="d-btn" onclick="dialKey('*')">*</button>
+                            <button class="d-btn" onclick="dialKey('0')">0</button>
+                            <button class="d-btn" onclick="dialKey('#')">#</button>
+                        </div>
+                        <div class="mt-4 d-flex justify-content-center gap-3">
+                            <button class="btn btn-secondary rounded-circle p-3" onclick="clearDial()"><i class="bi bi-backspace"></i></button>
+                            <button class="btn btn-success rounded-circle p-3" onclick="initiateManualCall()"><i class="bi bi-telephone-fill"></i></button>
+                        </div>
+                    </div>
+
+                    <!-- IN CALL UI (Hidden by default) -->
+                    <div id="state-incall" class="call-interface glass-panel" style="display:none;">
+                        <div class="text-center">
+                            <div class="call-avatar pulse-animation mb-3">
+                                <i class="bi bi-person-fill"></i>
+                            </div>
+                            <h3 id="call-partner" class="text-white">Unknown</h3>
+                            <div id="call-timer" class="text-primary font-monospace mb-4">00:00</div>
+                            
+                            <!-- Video Placeholder -->
+                            <div class="video-frame mb-3">
+                                <video id="remote-video" autoplay></video>
+                                <video id="local-video" autoplay muted></video>
+                            </div>
+
+                            <div class="d-flex justify-content-center gap-3">
+                                <button class="btn btn-dark rounded-circle btn-lg"><i class="bi bi-mic-mute"></i></button>
+                                <button class="btn btn-danger rounded-circle btn-lg px-4" onclick="endCall()"><i class="bi bi-telephone-x-fill"></i></button>
+                                <button class="btn btn-dark rounded-circle btn-lg"><i class="bi bi-camera-video-off"></i></button>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </main>
+        </div>
+    </section>
+
+    <!-- Modal: Add Friend -->
+    <div class="modal fade" id="addFriendModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content glass-panel border-0 text-white">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title">Add New Contact</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small">Enter the 10-digit Unique ID of your colleague.</p>
+                    <input type="text" id="input-friend-uid" class="form-control bg-dark text-white border-secondary" placeholder="e.g. 1582930412">
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="btn-save-friend">Add Contact</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Javascripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/webrtc.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
